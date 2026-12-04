@@ -1,5 +1,9 @@
 name: CI
-on: [push, workflow_call]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -48,8 +52,11 @@ jobs:
       # place the version is declared has to agree before it lands.
       - name: Versions
         run: uv run --frozen ol-release version check
-      # Every change needs a changelog fragment; Renovate's commits are exempt, as
-      # in ol-django. On main the diff against origin/main is empty, so it passes.
+      # Every change needs a changelog fragment, checked against the PR's base.
+      # Renovate's PRs are exempt (by PR author, which GitHub sets). On main the
+      # diff against origin/main is empty, so it passes.
       - name: Changelog
-        if: ${{ !contains(github.event.head_commit.author.name, 'renovate') }}
-        run: uv run --frozen ol-release changelog check
+        if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'renovate[bot]'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: uv run --frozen ol-release changelog check --base "$BASE"
