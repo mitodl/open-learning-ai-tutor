@@ -142,8 +142,13 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           for remaining in 2 1 0; do
-            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
-              echo "Tag ${TAG} already exists."; exit 0
+            # The commits endpoint resolves annotated tags to their commit; git/ref doesn't.
+            if tagged="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/${TAG}" --jq .sha 2>/dev/null)"; then
+              if [ "$tagged" = "$GITHUB_SHA" ]; then
+                echo "Tag ${TAG} already points at this commit."; exit 0
+              fi
+              echo "::error::Tag ${TAG} already exists on ${tagged}, not on ${GITHUB_SHA}, whose files were just published." >&2
+              exit 1
             fi
             if gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f "ref=refs/tags/${TAG}" -f "sha=${GITHUB_SHA}" --silent; then
               exit 0
