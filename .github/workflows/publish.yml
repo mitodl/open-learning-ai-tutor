@@ -68,7 +68,7 @@ jobs:
           name: python-package-distributions
           path: dist/
 
-  publish-to-pypi:
+  publish:
     name: Publish to PyPI
     needs: [version, build]
     # workflow_dispatch can run on any branch; only main publishes.
@@ -117,7 +117,7 @@ jobs:
       - name: Explain a failed upload
         if: failure() && steps.publish.outcome == 'failure'
         run: |
-          publisher="owner mitodl, repository ${{ github.event.repository.name }}, workflow publish.yml, environment pypi"
+          publisher="owner mitodl, repository ${GITHUB_REPOSITORY#*/}, workflow publish.yml, environment pypi"
           echo "::error::If the upload failed with a 400 or 403 from upload.pypi.org, no trusted" \
             "publisher on open-learning-ai-tutor matches all of: ${publisher}. Check" \
             "https://pypi.org/manage/project/open-learning-ai-tutor/settings/publishing/ and re-run this job."
