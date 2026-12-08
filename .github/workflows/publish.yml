@@ -68,7 +68,7 @@ jobs:
           name: python-package-distributions
           path: dist/
 
-  publish-to-pypi:
+  publish:
     name: Publish to PyPI
     needs: [version, build]
     # workflow_dispatch can run on any branch; only main publishes.
@@ -89,8 +89,8 @@ jobs:
       # Check again now this run holds the lock: a run from another commit may
       # have uploaded this version (even partly) while this one queued. Every
       # attempt checks, so no re-run (of failed jobs or the whole run) can add to a
-      # version that's already there: finish a partial upload by hand from this
-      # run's artifact, or release a new version.
+      # version that's already there: after a partial upload, release a new
+      # version and yank the incomplete one.
       - name: Recheck PyPI under the publish lock
         id: recheck
         env:
@@ -117,10 +117,12 @@ jobs:
       - name: Explain a failed upload
         if: failure() && steps.publish.outcome == 'failure'
         run: |
-          publisher="owner mitodl, repository ${{ github.event.repository.name }}, workflow publish.yml, environment pypi"
+          publisher="owner mitodl, repository ${GITHUB_REPOSITORY#*/}, workflow publish.yml, environment pypi"
           echo "::error::If the upload failed with a 400 or 403 from upload.pypi.org, no trusted" \
             "publisher on open-learning-ai-tutor matches all of: ${publisher}. Check" \
             "https://pypi.org/manage/project/open-learning-ai-tutor/settings/publishing/ and re-run this job."
+          echo "::error::If some files did upload, a re-run skips this version without tagging it." \
+            "Bump to a new version and merge that, then yank the incomplete version on PyPI, giving the new version as the reason."
 
   tag:
     name: Tag the release
@@ -140,8 +142,13 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           for remaining in 2 1 0; do
-            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
-              echo "Tag ${TAG} already exists."; exit 0
+            # The commits endpoint resolves annotated tags to their commit; git/ref doesn't.
+            if tagged="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/${TAG}" --jq .sha 2>/dev/null)"; then
+              if [ "$tagged" = "$GITHUB_SHA" ]; then
+                echo "Tag ${TAG} already points at this commit."; exit 0
+              fi
+              echo "::error::Tag ${TAG} already exists on ${tagged}, not on ${GITHUB_SHA}, whose files were just published." >&2
+              exit 1
             fi
             if gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f "ref=refs/tags/${TAG}" -f "sha=${GITHUB_SHA}" --silent; then
               exit 0
