@@ -24,14 +24,37 @@ constraint-dependencies = [
     "ormsgpack>=1.11.0",
 ]
 
+[tool.uv.exclude-newer-package]
+# Our own release tooling, pinned exactly in the dev group, so it skips the 7-day cooldown (as in ol-django).
+mitol-release-tools = "0d"
+
+[tool.ol-release]
+layout = "single"
+
+[tool.bumpver]
+current_version = "0.2.18"
+version_pattern = "MAJOR.MINOR.PATCH"
+
+[tool.bumpver.file_patterns]
+"pyproject.toml" = [
+    'version = "{version}"',
+]
+"open_learning_ai_tutor/__init__.py" = [
+    '__version__ = "{version}"',
+]
 [dependency-groups]
 dev = [
     "pytest>=9.0.3,<10",
     "pytest-mock>=3.14.0,<4",
     "pytest-asyncio>=1.0.0,<2",
     "black>=26.3.1,<27",
+    "mitol-release-tools==2026.11.6",
 ]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+# ol-release's changelog bookkeeping isn't part of the package.
+exclude = [".scriv", "changelog.d"]
