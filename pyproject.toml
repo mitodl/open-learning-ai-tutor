@@ -13,6 +13,7 @@ dependencies = [
     "e2b-code-interpreter>=1.1.0,<2",
     "langsmith>=0.18,<0.19",
     # 0.4.15 and older need orjson, which has unpatched vulnerabilities.
+    # 0.4.16 is fine too, but 0.4.17 is the version we tested.
     "langgraph-sdk>=0.4.17",
     "certifi>=2026.10.19",
 ]
