@@ -11,7 +11,10 @@ dependencies = [
     "langchain-core>=1.0.0,<2.0.0",
     "langchain-experimental>=0.4,<0.5",
     "e2b-code-interpreter>=1.1.0,<2",
-    "langsmith (>=0.14,<0.15)",
+    "langsmith>=0.18,<0.19",
+    # 0.4.15 and older need orjson, which has unpatched vulnerabilities.
+    # 0.4.16 is fine too, but 0.4.17 is the version we tested.
+    "langgraph-sdk>=0.4.17",
     "certifi>=2026.10.19",
 ]
 
@@ -20,7 +23,6 @@ dependencies = [
 exclude-newer = "7d"
 required-version = ">=0.9.17"
 constraint-dependencies = [
-    "orjson>=3.10.16",
     "ormsgpack>=1.11.0",
 ]
 
